@@ -1,0 +1,10 @@
+numpy
+pandas
+networkx
+qiskit
+qiskit-aer
+streamlit
+matplotlib
+folium
+streamlit-folium
+opencv-python-headless
