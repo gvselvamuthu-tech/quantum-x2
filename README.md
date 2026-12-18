@@ -1,5 +1,7 @@
 # SYNTRA — Quantum Traffic Signal Optimization
 
+**Live demo:** https://syntra-traffic.streamlit.app
+
 **Intelligent Traffic Signal Optimization Using Classical and Quantum Computing**
 
 Built for the **Quantexa 24 Hours Hackathon** (HackHere · SNS Innovation Hub, Coimbatore · 19–20 Sep 2026).
