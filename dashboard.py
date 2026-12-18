@@ -302,15 +302,8 @@ st.set_page_config(
     page_title="Smart Traffic Signal Optimization",
     page_icon="🚦",
     layout="wide",
+    initial_sidebar_state="collapsed",
 )
-
-if "startup_phase" not in st.session_state:
-    st.session_state.startup_phase = "login"
-if st.session_state.startup_phase != "dashboard":
-    st.markdown(
-        "<style>.hero { display: none !important; }</style>",
-        unsafe_allow_html=True,
-    )
 
 
 def demo_data() -> pd.DataFrame:
@@ -1655,10 +1648,17 @@ def render_result_card(title: str, result: dict | None, quantum: bool = False) -
         )
         return
     if quantum:
-        st.metric("Backend", result["backend"])
+        st.metric("Backend", result.get("backend", "—"))
         st.metric("Objective value", f"{result['objective_value']:.2f}")
         st.metric("Bitstring", result["bitstring"])
-        st.caption(f"QAOA parameters  γ {result['gamma']:.3f}  ·  β {result['beta']:.3f}")
+        if result.get("gamma") is not None and result.get("beta") is not None:
+            st.caption(f"QAOA parameters  γ {result['gamma']:.3f}  ·  β {result['beta']:.3f}")
+        else:
+            st.warning(
+                "Qiskit Aer is unavailable in this environment, so this is the "
+                "deterministic classical fallback result. QAOA parameters and "
+                "measurement counts are not available."
+            )
     else:
         st.metric("Method", result["method"])
         st.metric("Objective value", f"{result['objective_value']:.2f}")
@@ -1672,12 +1672,18 @@ def render_result_card(title: str, result: dict | None, quantum: bool = False) -
 st.markdown(
     """
     <div class="hero">
-        <div class="hero-copy">
-            <div class="eyebrow">URBAN MOBILITY INTELLIGENCE / 01</div>
-            <h1>🚦 SMART TRAFFIC CONTROL CENTER</h1>
-            <p>Classical + Quantum Optimization for Intelligent Traffic Management</p>
+        <div class="hero-main">
+            <div class="hero-mark">🚦</div>
+            <div class="hero-copy">
+                <div class="eyebrow">Urban Mobility Intelligence · Control Center</div>
+                <h1>Smart Traffic Control</h1>
+                <p>Classical + Quantum Optimization for Intelligent Traffic Management</p>
+            </div>
         </div>
-        <div class="online-badge">● SYSTEM ONLINE</div>
+        <div class="hero-side">
+            <div class="online-badge"><span class="online-dot"></span> SYSTEM ONLINE</div>
+            <div class="hero-meta">QAOA · QUBO · NetworkX</div>
+        </div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -1686,51 +1692,271 @@ st.markdown(
 st.markdown(
     """
     <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+
     :root { color-scheme: dark; }
-    .stApp { background: #2563eb; background-image: linear-gradient(rgba(15, 23, 42, .12) 1px, transparent 1px), linear-gradient(90deg, rgba(15, 23, 42, .12) 1px, transparent 1px); background-size: 34px 34px; }
-    [data-testid="stHeader"] { background: rgba(22, 38, 58, .96); }
-    [data-testid="stSidebar"] { background: #18324d; border-right: 1px solid #41627f; }
-    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] { color: #f8fafc; }
-    .block-container { max-width: 1540px; padding: 1.25rem 2.5rem 1.6rem; }
-    .hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem;
-        padding: 1.45rem 2rem; margin-bottom: .8rem; border: 1px solid #3b82f6;
-        border-radius: 18px; background: radial-gradient(circle at 82% 8%, rgba(155, 108, 255, .24), transparent 28%), radial-gradient(circle at 100% 100%, rgba(32, 217, 255, .16), transparent 38%),
-        linear-gradient(115deg, #193452 0%, #14263d 72%); box-shadow: 0 16px 42px rgba(4, 13, 28, .38), 0 0 28px rgba(32, 217, 255, .08); }
-    .hero h1 { margin: .35rem 0 .55rem; color: #f8fafc; font-size: clamp(1.55rem, 3vw, 2.75rem); letter-spacing: .02em; text-shadow: 0 0 18px rgba(32, 217, 255, .24); }
-    .hero p { margin: 0; color: #b8c7d9; font-size: 1rem; }
-    .eyebrow, .card-kicker { color: #20d9ff; font-size: .72rem; font-weight: 800; letter-spacing: .13em; }
-    .online-badge { align-self: flex-start; color: #22c55e; border: 1px solid #22c55e; background: rgba(34, 197, 94, .12);
-        border-radius: 999px; padding: .48rem .8rem; font-size: .72rem; font-weight: 800; letter-spacing: .08em; white-space: nowrap; }
-    .section-label { color: #ffffff; font-size: 1.02rem; font-weight: 800; letter-spacing: .04em; margin: .72rem 0 .4rem; text-shadow: 0 0 12px rgba(32, 217, 255, .12); }
-    .card-kicker { margin-bottom: .9rem; color: #20d9ff; }
-    .route-panel { border: 1px solid #ef4444; border-left: 5px solid #ef4444; border-radius: 12px; padding: .75rem 1rem; background: linear-gradient(135deg, rgba(239, 68, 68, .17), #213d5b); box-shadow: 0 0 22px rgba(239, 68, 68, .12); }
-    .route-path { color: #f8fafc; font-size: clamp(1.2rem, 2vw, 1.8rem); font-weight: 800; letter-spacing: .06em; }
-    .footer { margin-top: 1.25rem; padding-top: .75rem; border-top: 1px solid #41627f; color: #d1dce8; text-align: center; font-size: .78rem; }
-    .tech { display: inline-block; color: #ecf5ff; border: 1px solid #4b78a0; background: #213d5b; border-radius: 999px; padding: .22rem .5rem; margin: .15rem; }
-    [data-testid="stMetric"] { background: #213d5b; border: 1px solid #41627f; border-top: 3px solid #20d9ff; border-radius: 12px; padding: .55rem .8rem; box-shadow: 0 7px 18px rgba(4, 13, 28, .24), 0 0 16px rgba(32, 217, 255, .05); }
+    html, body, .stApp, button, input, textarea, select {
+        font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    .stApp {
+        background-color: #060b14;
+        background-image:
+            radial-gradient(1100px 480px at 88% -8%, rgba(56, 189, 248, .12), transparent 62%),
+            radial-gradient(900px 500px at -8% 12%, rgba(139, 92, 246, .12), transparent 58%),
+            radial-gradient(1000px 620px at 50% 112%, rgba(16, 185, 129, .08), transparent 62%);
+        background-attachment: fixed;
+        color: #dbe7f5;
+    }
+    [data-testid="stHeader"] { background: transparent; }
+    [data-testid="stToolbarActions"], [data-testid="stAppDeployButton"] { display: none !important; }
+    [data-testid="stMainBlockContainer"], .block-container {
+        max-width: 1560px;
+        padding: 1.3rem 2.4rem 2.6rem;
+    }
+    [data-testid="stMain"] p, [data-testid="stMain"] li { color: #cbd9ea; }
+    [data-testid="stMain"] h1, [data-testid="stMain"] h2, [data-testid="stMain"] h3 { color: #f2f8ff; }
+    [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color: #8199b4 !important; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: #071020; }
+    ::-webkit-scrollbar-thumb { background: rgba(87, 124, 164, .4); border-radius: 999px; border: 2px solid #071020; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(34, 211, 238, .5); }
+
+    /* Hero header */
+    .hero {
+        position: relative; overflow: hidden;
+        display: flex; justify-content: space-between; align-items: center; gap: 1.5rem;
+        padding: 1.55rem 1.9rem; margin: 0 0 1rem 3.9rem;
+        border-radius: 24px; border: 1px solid rgba(94, 130, 170, .28);
+        background:
+            radial-gradient(560px 220px at 92% -20%, rgba(139, 92, 246, .3), transparent 62%),
+            radial-gradient(520px 240px at 2% 130%, rgba(34, 211, 238, .22), transparent 62%),
+            linear-gradient(120deg, #0d1a2e 0%, #091425 55%, #0b1a2d 100%);
+        box-shadow: 0 24px 55px rgba(1, 6, 16, .5), inset 0 1px 0 rgba(255, 255, 255, .06);
+    }
+    .hero::after {
+        content: ''; position: absolute; inset: 0; pointer-events: none;
+        background-image:
+            linear-gradient(rgba(148, 163, 184, .06) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(148, 163, 184, .06) 1px, transparent 1px);
+        background-size: 30px 30px;
+        -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 45%, #000 100%);
+        mask-image: linear-gradient(90deg, transparent 0%, #000 45%, #000 100%);
+    }
+    .hero-main { position: relative; z-index: 2; display: flex; align-items: center; gap: 1.15rem; min-width: 0; }
+    .hero-mark {
+        flex: 0 0 auto; width: 62px; height: 62px; display: grid; place-items: center;
+        font-size: 1.9rem; border-radius: 18px;
+        background: linear-gradient(145deg, rgba(34, 211, 238, .18), rgba(15, 28, 46, .85));
+        border: 1px solid rgba(34, 211, 238, .35);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 10px 24px rgba(0, 0, 0, .35);
+    }
+    .hero h1 {
+        font-family: 'Space Grotesk', 'Inter', 'Segoe UI', sans-serif;
+        margin: .3rem 0 .35rem; color: #f3f8ff;
+        font-size: clamp(1.55rem, 2.6vw, 2.45rem); font-weight: 700;
+        letter-spacing: -.01em; line-height: 1.05;
+    }
+    .hero p { margin: 0; color: #93a8c1; font-size: .98rem; }
+    .hero-side { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; gap: .55rem; }
+    .eyebrow, .card-kicker { color: #22d3ee; font-size: .7rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    .online-badge {
+        display: inline-flex; align-items: center; gap: .5rem; color: #86efac;
+        border: 1px solid rgba(34, 197, 94, .45); background: rgba(34, 197, 94, .1);
+        border-radius: 999px; padding: .45rem .85rem; font-size: .7rem; font-weight: 800;
+        letter-spacing: .1em; white-space: nowrap; box-shadow: 0 0 20px rgba(34, 197, 94, .12);
+    }
+    .online-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; animation: pulseDot 1.8s ease-in-out infinite; }
+    @keyframes pulseDot {
+        0%, 100% { box-shadow: 0 0 0 3px rgba(34, 197, 94, .2); }
+        50% { box-shadow: 0 0 0 7px rgba(34, 197, 94, .04); }
+    }
+    .hero-meta { color: #6f87a3; font-size: .7rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+
+    /* Section headers and cards */
+    .section-label {
+        display: flex; align-items: center; gap: .55rem;
+        color: #e8f1fb; font-size: .84rem; font-weight: 800; letter-spacing: .15em;
+        text-transform: uppercase; margin: 1.5rem 0 .65rem; padding-left: .7rem;
+        border-left: 3px solid #22d3ee; line-height: 1.2;
+    }
+    .card-kicker { margin-bottom: .85rem; color: #22d3ee; }
+    [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"] {
+        background: linear-gradient(180deg, rgba(17, 30, 50, .78), rgba(9, 18, 32, .86));
+        border: 1px solid rgba(87, 124, 164, .26) !important;
+        border-radius: 18px !important;
+        padding: 1.1rem 1.2rem !important;
+        box-shadow: 0 16px 38px rgba(1, 6, 16, .35), inset 0 1px 0 rgba(255, 255, 255, .035);
+        backdrop-filter: blur(10px);
+        transition: border-color .18s ease, box-shadow .18s ease;
+    }
+    [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"]:hover {
+        border-color: rgba(34, 211, 238, .38) !important;
+        box-shadow: 0 18px 42px rgba(1, 6, 16, .45), 0 0 0 1px rgba(34, 211, 238, .06);
+    }
+    [data-testid="stLayoutWrapper"] { border: 0 !important; padding: 0 !important; }
+
+    /* Metrics */
+    [data-testid="stMetric"] {
+        background: linear-gradient(160deg, rgba(20, 36, 60, .85), rgba(10, 20, 36, .9));
+        border: 1px solid rgba(87, 124, 164, .24);
+        border-top: 2px solid #22d3ee;
+        border-radius: 16px;
+        padding: .8rem .95rem .85rem;
+        box-shadow: 0 10px 24px rgba(1, 6, 16, .3), inset 0 1px 0 rgba(255, 255, 255, .04);
+    }
     [data-testid="stHorizontalBlock"] [data-testid="stMetric"]:nth-child(2) { border-top-color: #f59e0b; }
-    [data-testid="stHorizontalBlock"] [data-testid="stMetric"]:nth-child(3) { border-top-color: #22c55e; }
-    [data-testid="stHorizontalBlock"] [data-testid="stMetric"]:nth-child(4) { border-top-color: #9b6cff; }
-    [data-testid="stMetricLabel"] { color: #d1dce8; }
-    [data-testid="stMetricValue"] { color: #ffffff; font-size: 1.55rem; }
-    [data-testid="stDataFrame"] { border: 1px solid #41627f; border-radius: 10px; overflow: hidden; }
-    [data-testid="stFileUploader"] { background: #213d5b; border: 1px dashed #20d9ff; border-radius: 10px; padding: .25rem; }
-    [data-testid="stSidebar"] [data-testid="stButton"] button[kind="primary"] { background: linear-gradient(100deg, #20d9ff, #9b6cff); color: #0f1b2d; border: 0; font-weight: 800; }
-    [data-testid="stSidebar"] [data-testid="stButton"] button { border-color: #3b82f6; color: #f8fafc; background: #193452; }
-    [data-testid="stSidebar"] input, [data-testid="stSidebar"] [data-baseweb="select"] > div { background: #213d5b; color: #ffffff; border-color: #41627f; }
-    .empty-state { display: grid; gap: .18rem; padding: .9rem .2rem; color: #d1dce8; }
-    .empty-state strong { color: #ffffff; font-size: .95rem; }
-    .empty-state span:last-child { color: #afc4d8; font-size: .78rem; }
-    .empty-icon { color: #20d9ff; font-size: 1.45rem; line-height: 1; }
-    .signal-table { width: 100%; border-collapse: collapse; color: #ffffff; background: #1b314a; border: 1px solid #41627f; border-radius: 9px; overflow: hidden; font-size: .83rem; }
-    .signal-table th { color: #bceeff; background: #18324d; text-align: left; padding: .55rem .45rem; font-weight: 800; }
-    .signal-table td { border-top: 1px solid #31506b; padding: .55rem .45rem; color: #ffffff; }
-    .status-badge { display: inline-block; padding: .2rem .42rem; border-radius: 999px; font-size: .68rem; font-weight: 800; letter-spacing: .03em; }
-    .status-badge.active { color: #b7ffd1; background: rgba(34, 197, 94, .2); border: 1px solid #22c55e; }
-    .status-badge.warning { color: #ffe4a3; background: rgba(245, 158, 11, .2); border: 1px solid #f59e0b; }
-    .status-badge.danger { color: #ffc0c0; background: rgba(239, 68, 68, .2); border: 1px solid #ef4444; }
-    .map-disclaimer { display: inline-block; color: #1f5f42; background: #d7f3df; border: 1px solid #7bc891; border-radius: 999px; padding: .3rem .6rem; font-size: .7rem; font-weight: 800; letter-spacing: .05em; margin-bottom: .4rem; }
+    [data-testid="stHorizontalBlock"] [data-testid="stMetric"]:nth-child(3) { border-top-color: #34d399; }
+    [data-testid="stHorizontalBlock"] [data-testid="stMetric"]:nth-child(4) { border-top-color: #a78bfa; }
+    [data-testid="stMetricLabel"], [data-testid="stMetricLabel"] p { color: #92a8c2 !important; font-size: .78rem; font-weight: 600; letter-spacing: .02em; }
+    [data-testid="stMetricValue"] {
+        color: #f5f9ff !important; font-size: 1.5rem; font-weight: 700;
+        font-family: 'Space Grotesk', 'Inter', sans-serif;
+    }
+    [data-testid="stMetricDelta"] { font-weight: 700; }
+
+    /* Buttons */
+    .stButton > button, .stDownloadButton > button {
+        border-radius: 12px !important; font-weight: 700 !important; letter-spacing: .01em;
+        border: 1px solid rgba(87, 124, 164, .35) !important;
+        background: rgba(15, 29, 50, .85) !important; color: #dbe9f8 !important;
+        transition: transform .12s ease, border-color .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+    .stButton > button:hover, .stDownloadButton > button:hover {
+        border-color: rgba(34, 211, 238, .65) !important;
+        box-shadow: 0 0 0 3px rgba(34, 211, 238, .1);
+        transform: translateY(-1px);
+    }
+    .stButton > button[kind="primary"] {
+        background: linear-gradient(100deg, #22d3ee 0%, #3b82f6 55%, #8b5cf6 100%) !important;
+        color: #05101f !important; border: 0 !important; font-weight: 800 !important;
+        box-shadow: 0 8px 22px rgba(59, 130, 246, .32);
+    }
+    .stButton > button[kind="primary"]:hover {
+        box-shadow: 0 10px 28px rgba(59, 130, 246, .45);
+        transform: translateY(-1px); filter: brightness(1.06);
+    }
+
+    /* Inputs and uploaders */
+    [data-baseweb="select"] > div, [data-testid="stNumberInputContainer"] {
+        background: rgba(10, 20, 36, .85) !important;
+        border-color: rgba(87, 124, 164, .3) !important;
+        color: #e6f0fb !important;
+        border-radius: 12px !important;
+    }
+    [data-baseweb="select"] > div:hover { border-color: rgba(34, 211, 238, .5) !important; }
+    [data-baseweb="popover"] ul, [data-baseweb="menu"] { background: #0d1a2d !important; }
+    [data-testid="stNumberInput"] button { background: rgba(15, 29, 50, .9); color: #cfe3f8; border-color: rgba(87, 124, 164, .25); }
+    [data-testid="stFileUploader"] { background: rgba(10, 20, 36, .55); border: 1px dashed rgba(34, 211, 238, .35); border-radius: 14px; padding: .3rem; }
+    [data-testid="stFileUploaderDropzone"] { background: transparent; }
+    [data-testid="stFileUploaderDropzone"] button {
+        background: rgba(34, 211, 238, .12) !important; color: #b9f2ff !important;
+        border: 1px solid rgba(34, 211, 238, .35) !important; border-radius: 10px !important;
+    }
+    [data-testid="stAlertContainer"] { border-radius: 14px !important; border: 1px solid rgba(87, 124, 164, .25); }
+    [data-testid="stDataFrame"] { border: 1px solid rgba(87, 124, 164, .3); border-radius: 12px; overflow: hidden; }
     [data-testid="stTabs"] { display: none; }
+
+    /* Floating sidebar toggle icon */
+    [data-testid="stExpandSidebarButton"] {
+        position: fixed !important; top: 14px; left: 14px; z-index: 1000000;
+        width: 48px !important; height: 48px !important; min-height: 48px !important;
+        padding: 0 !important; border-radius: 15px !important;
+        display: flex !important; align-items: center; justify-content: center;
+        font-size: 0 !important; color: transparent !important;
+        background: linear-gradient(145deg, rgba(20, 37, 62, .96), rgba(8, 16, 30, .96)) !important;
+        border: 1px solid rgba(34, 211, 238, .45) !important;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, .5), 0 0 22px rgba(34, 211, 238, .16) !important;
+        transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+    [data-testid="stExpandSidebarButton"]:hover {
+        transform: translateY(-1px) scale(1.05);
+        border-color: rgba(34, 211, 238, .9) !important;
+        box-shadow: 0 14px 32px rgba(0, 0, 0, .55), 0 0 28px rgba(34, 211, 238, .35) !important;
+    }
+    [data-testid="stExpandSidebarButton"] * { font-size: 0 !important; }
+    [data-testid="stExpandSidebarButton"]::before {
+        content: "⚙"; font-size: 1.45rem; line-height: 1;
+        color: #67e8f9; font-family: 'Segoe UI Symbol', 'Inter', sans-serif;
+    }
+
+    /* Sidebar */
+    [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #0a1526 0%, #070f1c 100%);
+        border-right: 1px solid rgba(87, 124, 164, .25);
+    }
+    [data-testid="stSidebar"] [data-testid="stSidebarUserContent"] { padding: 1rem 1.1rem 1.6rem; }
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] { color: #d5e3f3; }
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"], [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p { color: #8ea6c0 !important; }
+    [data-testid="stSidebarCollapseButton"] button { color: #9fb6cf !important; }
+    .side-head {
+        display: flex; align-items: center; gap: .75rem;
+        padding: .8rem .85rem; margin-bottom: .95rem;
+        border-radius: 16px; border: 1px solid rgba(87, 124, 164, .3);
+        background: linear-gradient(135deg, rgba(34, 211, 238, .13), rgba(15, 28, 46, .72));
+    }
+    .side-head-icon {
+        width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px;
+        font-size: 1.2rem; background: rgba(34, 211, 238, .14); border: 1px solid rgba(34, 211, 238, .32);
+    }
+    .side-head-title { color: #f2f8ff; font-weight: 800; font-size: 1.02rem; line-height: 1.2; }
+    .side-head-sub { color: #8199b4; font-size: .7rem; margin-top: .12rem; }
+    .side-section {
+        margin: 1.15rem 0 .5rem; color: #7dd3fc; font-size: .72rem; font-weight: 800;
+        letter-spacing: .15em; text-transform: uppercase;
+    }
+    [data-testid="stSidebar"] label p, [data-testid="stSidebar"] label { color: #b7cbe2 !important; }
+    [data-testid="stSidebar"] input, [data-testid="stSidebar"] [data-baseweb="select"] > div {
+        background: rgba(10, 20, 36, .9) !important; color: #e8f2fd !important;
+        border-color: rgba(87, 124, 164, .32) !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stFileUploader"] { background: rgba(10, 20, 36, .6); }
+    [data-testid="stSidebar"] .stButton > button {
+        border-color: rgba(87, 124, 164, .4) !important; color: #e2eefb !important;
+        background: rgba(16, 31, 54, .9) !important;
+    }
+    [data-testid="stSidebar"] .stButton > button:hover { border-color: rgba(34, 211, 238, .65) !important; background: rgba(22, 42, 72, .95) !important; }
+
+    /* Content widgets */
+    .route-panel {
+        border: 1px solid rgba(239, 68, 68, .55); border-left: 4px solid #ef4444;
+        border-radius: 14px; padding: .8rem 1rem;
+        background: linear-gradient(135deg, rgba(239, 68, 68, .14), rgba(12, 24, 42, .8));
+        box-shadow: 0 0 26px rgba(239, 68, 68, .1);
+    }
+    .route-path { color: #f8fafc; font-size: clamp(1.2rem, 2vw, 1.8rem); font-weight: 800; letter-spacing: .06em; }
+    .footer { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid rgba(87, 124, 164, .22); color: #7e95b0; text-align: center; font-size: .78rem; }
+    .tech {
+        display: inline-block; color: #cfe6ff; border: 1px solid rgba(87, 124, 164, .35);
+        background: rgba(20, 36, 60, .75); border-radius: 999px; padding: .24rem .6rem;
+        margin: .18rem; font-size: .72rem; font-weight: 600;
+    }
+    .empty-state { display: grid; gap: .18rem; padding: .9rem .2rem; color: #a9bdd4; }
+    .empty-state strong { color: #f1f7fe; font-size: .95rem; }
+    .empty-state span:last-child { color: #8ea6c0; font-size: .78rem; }
+    .empty-icon { color: #22d3ee; font-size: 1.45rem; line-height: 1; }
+    .signal-table {
+        width: 100%; border-collapse: collapse; color: #e6f0fb;
+        background: rgba(10, 20, 36, .75); border: 1px solid rgba(87, 124, 164, .25);
+        border-radius: 12px; overflow: hidden; font-size: .83rem;
+    }
+    .signal-table th { color: #a5e8ff; background: rgba(34, 211, 238, .08); text-align: left; padding: .6rem .55rem; font-weight: 800; }
+    .signal-table td { border-top: 1px solid rgba(87, 124, 164, .2); padding: .6rem .55rem; color: #e6f0fb; }
+    .status-badge { display: inline-block; padding: .2rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 800; letter-spacing: .03em; }
+    .status-badge.active { color: #b7ffd1; background: rgba(34, 197, 94, .16); border: 1px solid rgba(34, 197, 94, .55); }
+    .status-badge.warning { color: #ffe4a3; background: rgba(245, 158, 11, .16); border: 1px solid rgba(245, 158, 11, .55); }
+    .status-badge.danger { color: #ffc0c0; background: rgba(239, 68, 68, .16); border: 1px solid rgba(239, 68, 68, .55); }
+    .map-disclaimer {
+        display: inline-flex; align-items: center; gap: .4rem; color: #a7f3d0;
+        background: rgba(16, 185, 129, .1); border: 1px solid rgba(52, 211, 153, .35);
+        border-radius: 999px; padding: .3rem .7rem; font-size: .68rem; font-weight: 800;
+        letter-spacing: .08em; margin-bottom: .4rem;
+    }
+
+    @media (max-width: 900px) {
+        [data-testid="stMainBlockContainer"], .block-container { padding: 1rem 1rem 2rem; }
+        .hero { flex-direction: column; align-items: flex-start; margin-left: 3.6rem; }
+        .hero-side { align-items: flex-start; }
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -1780,115 +2006,20 @@ if "selected_map_location" not in st.session_state:
     st.session_state.selected_map_location = "Dharmapuri (Project Reference)"
 
 
-def render_login_page() -> None:
-    """Render the control-room login gate before the startup incident sequence."""
-    st.markdown(
-        """
-        <style>
-        .login-shell { max-width: 560px; margin: 8vh auto 0; padding: 2rem 2.2rem;
-            border: 1px solid #41627f; border-radius: 18px; background: #14263d;
-            box-shadow: 0 18px 48px rgba(4, 13, 28, .45), 0 0 28px rgba(32, 217, 255, .08); }
-        .login-eyebrow { color: #20d9ff; font-size: .72rem; font-weight: 800; letter-spacing: .14em; }
-        .login-title { margin: .4rem 0 .6rem; color: #f8fafc; font-size: 2rem; font-weight: 850; }
-        .login-copy { color: #b8c7d9; margin-bottom: 1.2rem; }
-        </style>
-        <div class="login-shell">
-            <div class="login-eyebrow">QUANTUM CONTROL ROOM / SECURE ACCESS</div>
-            <div class="login-title">🚦 Traffic Intelligence Login</div>
-            <div class="login-copy">Authenticate to enter the accident-response demonstration.</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    with st.form("control_room_login"):
-        username = st.text_input("Username", placeholder="Enter username")
-        password = st.text_input("Password", type="password", placeholder="Enter password")
-        submitted = st.form_submit_button("Sign in", type="primary", width="stretch")
-    if submitted:
-        if username.strip() and password:
-            st.session_state.startup_phase = "accident_simulation"
-            st.session_state.startup_started_at = time.time()
-            st.rerun()
-        else:
-            st.error("Enter both username and password to continue.")
-
-
-def render_accident_simulation() -> None:
-    """Render a short CSS/HTML road collision before opening the dashboard."""
-    st.markdown(
-        "<div class='section-label'>⚠️ INCIDENT RESPONSE SIMULATION</div>",
-        unsafe_allow_html=True,
-    )
-    st.caption("Control-room access granted. Live incident sequence initializing...")
-    st.markdown(
-        """
-        <style>
-        .accident-stage { position: relative; height: 430px; overflow: hidden; border: 1px solid #41627f;
-            border-radius: 14px; background: linear-gradient(#1a2e43 0 38%, #26384a 38% 45%, #111a25 45% 100%);
-            box-shadow: 0 18px 42px rgba(4, 13, 28, .5); animation: stageIn .8s ease both; }
-        .accident-stage::before { content: ''; position: absolute; left: 0; right: 0; top: 55%; height: 3px;
-            background: repeating-linear-gradient(90deg, #f8fafc 0 48px, transparent 48px 86px); opacity: .72; }
-        .accident-stage::after { content: ''; position: absolute; left: 0; right: 0; bottom: 11%; height: 2px;
-            background: #6b7b89; box-shadow: 0 -16px #6b7b89; opacity: .55; }
-        .scene-label { position: absolute; z-index: 4; top: 18px; left: 22px; color: #b8c7d9; font-size: .72rem;
-            font-weight: 800; letter-spacing: .13em; }
-        .road-glow { position: absolute; left: 16%; right: 16%; top: 55%; height: 130px; transform: translateY(-50%);
-            background: radial-gradient(ellipse, rgba(32,217,255,.08), transparent 67%); }
-        .vehicle { position: absolute; z-index: 3; top: 48%; width: 118px; height: 54px; margin-top: -27px;
-            border-radius: 11px 15px 10px 10px; box-shadow: 0 8px 14px #0009; }
-        .vehicle::before { content: ''; position: absolute; top: 8px; left: 26px; width: 48px; height: 17px;
-            border-radius: 5px 8px 2px 2px; background: #172331; border: 1px solid #90a4b8; }
-        .vehicle::after { content: ''; position: absolute; left: 15px; right: 12px; bottom: -8px; height: 15px;
-            background: radial-gradient(circle at 13% 50%, #080b10 0 7px, transparent 8px), radial-gradient(circle at 87% 50%, #080b10 0 7px, transparent 8px); }
-        .vehicle-one { left: -140px; background: linear-gradient(135deg, #dce8f2, #3b82a8 58%, #1b4e70); animation: driveRight 5.6s cubic-bezier(.35,.05,.2,1) forwards; }
-        .vehicle-two { right: -140px; background: linear-gradient(225deg, #e6d8c7, #a84f3b 58%, #642b2b); transform: scaleX(-1); animation: driveLeft 5.6s cubic-bezier(.35,.05,.2,1) forwards; }
-        .impact { position: absolute; z-index: 5; left: 50%; top: 48%; width: 12px; height: 12px; border-radius: 50%;
-            background: #fff; opacity: 0; box-shadow: 0 0 18px 9px #f59e0b, 0 0 55px 24px #ef4444; animation: impact .9s 4.8s ease-out forwards; }
-        .warning { position: absolute; z-index: 6; inset: 0; display: grid; place-items: center; color: #fff;
-            font-size: clamp(1.4rem, 4vw, 2.8rem); font-weight: 950; letter-spacing: .12em; text-shadow: 0 0 16px #ef4444;
-            opacity: 0; animation: warning .9s 4.95s ease-out forwards; }
-        .status-line { margin-top: .8rem; color: #fca5a5; font-weight: 800; text-align: center; letter-spacing: .05em; }
-        @keyframes stageIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-        @keyframes driveRight { 0% { left: -140px; } 78% { left: calc(50% - 115px); } 100% { left: calc(50% - 118px); } }
-        @keyframes driveLeft { 0% { right: -140px; } 78% { right: calc(50% - 115px); } 100% { right: calc(50% - 118px); } }
-        @keyframes impact { 0% { opacity: 0; transform: scale(.4); } 20% { opacity: 1; transform: scale(2.4); } 100% { opacity: 0; transform: scale(8); } }
-        @keyframes warning { 0% { opacity: 0; } 20%, 80% { opacity: 1; } 100% { opacity: .96; } }
-        </style>
-        <div class="accident-stage">
-            <div class="scene-label">DHARMAPURI · FOUR ROADS JUNCTION · INCIDENT CAMERA</div>
-            <div class="road-glow"></div>
-            <div class="vehicle vehicle-one"></div>
-            <div class="vehicle vehicle-two"></div>
-            <div class="impact"></div>
-            <div class="warning">🚨 ACCIDENT DETECTED</div>
-        </div>
-        <div class="status-line">Collision confirmed · Emergency response sequence preparing</div>
-        """,
-        unsafe_allow_html=True,
-    )
-    # Streamlit sandboxes component iframes, so the server owns the transition
-    # instead of relying on a child frame to navigate the parent page.
-    time.sleep(6.5)
-    st.session_state.startup_phase = "dashboard"
-    if not st.session_state.get("startup_sos_triggered"):
-        st.session_state.startup_sos_triggered = True
-        trigger_sos_workflow("J2", source="Startup Accident Simulation")
-    st.rerun()
-
-
-if "startup_phase" not in st.session_state:
-    st.session_state.startup_phase = "login"
-if "startup_sos_triggered" not in st.session_state:
-    st.session_state.startup_sos_triggered = False
-
-if st.session_state.startup_phase == "login":
-    render_login_page()
-    st.stop()
-if st.session_state.startup_phase == "accident_simulation":
-    render_accident_simulation()
-
 with st.sidebar:
-    st.markdown("### 📂 TRAFFIC DATA INPUT")
+    st.markdown(
+        """
+        <div class="side-head">
+            <div class="side-head-icon">⚙️</div>
+            <div>
+                <div class="side-head-title">Control Panel</div>
+                <div class="side-head-sub">Data · Simulation · Emergency SOS</div>
+            </div>
+        </div>
+        <div class="side-section">📂 Traffic Data Input</div>
+        """,
+        unsafe_allow_html=True,
+    )
     st.caption("Team 1 generated data is loaded by default. CSV accepts the Team 2 schema.")
     col_ds1, col_ds2 = st.columns(2)
     with col_ds1:
@@ -1948,7 +2079,7 @@ with st.sidebar:
 
     # VIDEO TESTING: this prototype compares consecutive frames and can later
     # be replaced by a YOLO or custom accident model without changing the UI.
-    st.markdown("### 🎥 Accident Video Test")
+    st.markdown("<div class='side-section'>🎥 Accident Video Test</div>", unsafe_allow_html=True)
     uploaded_video = st.file_uploader(
         "Upload an accident video",
         type=["mp4", "avi", "mov", "mkv"],
@@ -2018,7 +2149,7 @@ with st.sidebar:
         if st.session_state.get("video_alert_triggered"):
             st.success("🚨 Emergency alert triggered")
 
-    st.markdown("### Simulation controls")
+    st.markdown("<div class='side-section'>Simulation Controls</div>", unsafe_allow_html=True)
     shots = st.number_input("Quantum shots", min_value=32, max_value=8192, value=1024, step=32)
     parameter_steps = st.number_input("QAOA parameter steps", min_value=1, max_value=12, value=3)
     seed = st.number_input("Random seed", min_value=0, value=42, step=1)
@@ -2188,10 +2319,10 @@ with classical_column:
 with quantum_column:
     with st.container(border=True):
         render_result_card("QUANTUM OPTIMIZATION", quantum_result, quantum=True)
-        if quantum_result:
+        if quantum_result and quantum_result.get("method") != "classical_fallback":
             st.caption(f"AerSimulator measurement run · {shots:,} shots · constraint penalty {quantum_result.get('constraint_penalty', 1000.0):.1f}")
 
-if quantum_result:
+if quantum_result and quantum_result.get("method") != "classical_fallback":
     st.markdown("<div class='section-label'>⚛️ QUANTUM MEASUREMENT RESULTS</div>", unsafe_allow_html=True)
     with st.container(border=True):
         draw_measurement_counts(

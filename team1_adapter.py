@@ -13,7 +13,7 @@ from optimizer import validate_input
 
 # Import the existing Team 1 modules without copying or recreating their data.
 os.environ.setdefault("MPLBACKEND", "Agg")
-TEAM1_DIRECTORY = Path(__file__).resolve().parent / "traffice management system" / "traffice management system"
+TEAM1_DIRECTORY = Path(__file__).resolve().parent / "team1_traffic_system"
 if str(TEAM1_DIRECTORY) not in sys.path:
     sys.path.insert(0, str(TEAM1_DIRECTORY))
 

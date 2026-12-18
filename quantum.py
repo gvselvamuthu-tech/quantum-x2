@@ -10,8 +10,17 @@ from math import pi
 from typing import Mapping
 
 import pandas as pd
-from qiskit import QuantumCircuit, transpile
-from qiskit_aer import AerSimulator
+
+try:
+    from qiskit import QuantumCircuit, transpile
+    from qiskit_aer import AerSimulator
+except Exception as exc:  # pragma: no cover - environment-specific import guard
+    QuantumCircuit = None
+    transpile = None
+    AerSimulator = None
+    QISKIT_IMPORT_ERROR = exc
+else:
+    QISKIT_IMPORT_ERROR = None
 
 from optimizer import (
     build_qubo,
@@ -19,6 +28,7 @@ from optimizer import (
     qubo_value,
     _selected_rows,
     validate_input,
+    optimize_classical,
 )
 
 
@@ -93,12 +103,33 @@ def optimize_quantum(
     timing_penalty: float = 0.1,
     target_green_time_seconds: float = 30.0,
 ) -> dict:
-    """Run a deterministic grid-search, one-layer QAOA experiment on Aer.
+    """Run the quantum optimizer when Qiskit is available; otherwise fall back.
 
-    The grid search is intentionally simple and transparent for the hackathon
-    skeleton. Every ``counts`` value and objective is computed from the actual
-    AerSimulator result; no quantum result is estimated or hard-coded.
+    On Windows, Qiskit can fail to import if the compiled native extension is
+    blocked by an Application Control policy. In that case the dashboard should
+    still work using the deterministic classical optimizer instead of crashing.
     """
+    if QuantumCircuit is None or AerSimulator is None or transpile is None:
+        fallback = optimize_classical(
+            data,
+            timing_penalty=timing_penalty,
+            target_green_time_seconds=target_green_time_seconds,
+        )
+        return {
+            "method": "classical_fallback",
+            "backend": "Unavailable (Qiskit import blocked)",
+            "bitstring": fallback["bitstring"],
+            "selected_phases": fallback["selected_phases"],
+            "objective_value": fallback["objective_value"],
+            "qubo_objective": fallback["objective_value"],
+            "expected_value": fallback["objective_value"],
+            "counts": {"fallback": 1},
+            "gamma": None,
+            "beta": None,
+            "constraint_penalty": constraint_penalty,
+            "fallback_reason": str(QISKIT_IMPORT_ERROR),
+        }
+
     variables = prepare_variables(data)
     if constraint_penalty <= 0:
         raise ValueError("constraint_penalty must be positive.")

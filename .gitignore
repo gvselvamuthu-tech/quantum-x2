@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Streamlit secrets (never commit real credentials)
+.streamlit/secrets.toml
+**/.streamlit/secrets.toml
+
+# Local data / archives / OS files
+*.zip
+data/
+.DS_Store
+Thumbs.db
+.env
